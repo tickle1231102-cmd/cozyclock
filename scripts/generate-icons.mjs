@@ -33,18 +33,20 @@ function chunk(type, data) {
   return Buffer.concat([len, typeBuf, data, crcBuf])
 }
 
-function png(size, paint) {
-  const raw = Buffer.alloc((size * 4 + 1) * size)
+// opaque: write RGB without an alpha channel (App Store rejects icons with alpha).
+function png(size, paint, { opaque = false } = {}) {
+  const ch = opaque ? 3 : 4
+  const raw = Buffer.alloc((size * ch + 1) * size)
   for (let y = 0; y < size; y++) {
-    const row = y * (size * 4 + 1)
+    const row = y * (size * ch + 1)
     raw[row] = 0
     for (let x = 0; x < size; x++) {
       const [r, g, b, a = 255] = paint(x, y, size)
-      const i = row + 1 + x * 4
+      const i = row + 1 + x * ch
       raw[i] = r
       raw[i + 1] = g
       raw[i + 2] = b
-      raw[i + 3] = a
+      if (!opaque) raw[i + 3] = a
     }
   }
 
@@ -52,7 +54,7 @@ function png(size, paint) {
   ihdr.writeUInt32BE(size, 0)
   ihdr.writeUInt32BE(size, 4)
   ihdr[8] = 8
-  ihdr[9] = 6
+  ihdr[9] = opaque ? 2 : 6
   ihdr[10] = 0
   ihdr[11] = 0
   ihdr[12] = 0
@@ -161,7 +163,7 @@ try {
   mkdirSync(iosAppIconDir, { recursive: true })
   writeFileSync(
     join(iosAppIconDir, 'AppIcon-512@2x.png'),
-    png(1024, clockIcon),
+    png(1024, clockIcon, { opaque: true }),
   )
   console.log('iOS AppIcon updated under', iosAppIconDir)
 } catch (err) {
