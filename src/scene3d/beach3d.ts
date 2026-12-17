@@ -150,16 +150,20 @@ export function mountBeach3D(container: HTMLElement, onReady?: () => void): Beac
 
   let active = false
   const sync = () => renderer.setAnimationLoop(active && !document.hidden ? frame : null)
+  // Android WebView can start out "hidden" without a later visibilitychange,
+  // so re-check whenever the page shows or regains focus.
   document.addEventListener('visibilitychange', sync)
+  window.addEventListener('pageshow', sync)
+  window.addEventListener('focus', sync)
 
   return {
     setHour(h) {
       hour = h
     },
     setActive(a) {
-      if (a === active) return
+      const changed = a !== active
       active = a
-      if (a) resize()
+      if (a && changed) resize()
       sync()
     },
   }

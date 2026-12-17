@@ -68,7 +68,8 @@ export function sample(hour: number) {
     // key light follows the sun by day, the moon by night
     keyDir: sunUp > 0.5 ? sunDir : moonDir,
     stars: scenicNightStarsOpacity(h),
-    shadow: 0.35 + 0.5 * sunUp * smoothstep(0.05, 0.3, sunDir.y),
+    // moonlight casts only a faint shadow; the sun's firms up once it clears the horizon
+    shadow: 0.12 + 0.73 * sunUp * smoothstep(0.05, 0.3, sunDir.y),
   };
 }
 
